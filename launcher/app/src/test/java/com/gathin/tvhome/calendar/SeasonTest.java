@@ -18,10 +18,13 @@ public class SeasonTest {
 
     @Test
     public void fixedPeriods() {
-        assertNull(Season.at(LocalDate.of(2026, 10, 14)));
+        assertNull(Season.at(LocalDate.of(2026, 9, 21)));
+        assertEquals(Season.AUTUMN, Season.at(LocalDate.of(2026, 9, 22)));
+        assertEquals(Season.AUTUMN, Season.at(LocalDate.of(2026, 10, 14)));
         assertEquals(Season.HALLOWEEN, Season.at(LocalDate.of(2026, 10, 15)));
         assertEquals(Season.HALLOWEEN, Season.at(LocalDate.of(2026, 11, 2)));
-        assertNull(Season.at(LocalDate.of(2026, 11, 3)));
+        assertEquals(Season.AUTUMN, Season.at(LocalDate.of(2026, 11, 3)));
+        assertEquals(Season.AUTUMN, Season.at(LocalDate.of(2026, 11, 30)));
         assertEquals(Season.CHRISTMAS, Season.at(LocalDate.of(2026, 12, 1)));
         assertEquals(Season.NEW_YEAR, Season.at(LocalDate.of(2026, 12, 31)));
         assertEquals(Season.NEW_YEAR, Season.at(LocalDate.of(2027, 1, 6)));

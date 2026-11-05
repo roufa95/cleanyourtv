@@ -12,7 +12,7 @@ import java.util.Random;
 
 /**
  * A transparent overlay that plays one short holiday effect (see Season) over Home, the first time it shows each
- * day: snow, bats, confetti or lanterns. Like PetalShowerView it takes no focus or clicks, uses a
+ * day: snow, bats, confetti, lanterns or autumn leaves. Like PetalShowerView it takes no focus or clicks, uses a
  * hardware layer only while playing, works out every particle from the clock (nothing is allocated per frame),
  * and calls back once everything has faded.
  */
@@ -25,6 +25,8 @@ public final class SeasonShowerView extends View {
     private final Random rnd = new Random();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path bat = new Path();
+    /** A maple leaf 1 unit across, centred. */
+    private final Path leaf = mapleLeaf(0f, 0f, 1f);
     private final float[] x = new float[N], delay = new float[N], speed = new float[N], size = new float[N],
             phase = new float[N], spin = new float[N];
     private final int[] color = new int[N];
@@ -59,7 +61,8 @@ public final class SeasonShowerView extends View {
         this.effect = effect;
         this.duration = ms;
         this.onDone = done;
-        int count = effect == Season.Effect.BATS ? 9 : effect == Season.Effect.LANTERNS ? 34 : N;
+        int count = effect == Season.Effect.BATS ? 9 : effect == Season.Effect.LANTERNS ? 34
+                : effect == Season.Effect.LEAVES ? 40 : N;
         for (int i = 0; i < N; i++) {
             x[i] = rnd.nextFloat();
             delay[i] = rnd.nextFloat() * 0.45f;
@@ -67,7 +70,8 @@ public final class SeasonShowerView extends View {
             size[i] = 0.5f + rnd.nextFloat();
             phase[i] = rnd.nextFloat() * 6.283f;
             spin[i] = (rnd.nextFloat() - 0.5f) * 720f;
-            int[] palette = effect == Season.Effect.CONFETTI ? CONFETTI : null;
+            int[] palette = effect == Season.Effect.CONFETTI ? CONFETTI
+                    : effect == Season.Effect.LEAVES ? DecorationView.AUTUMN : null;
             color[i] = i >= count ? 0 : palette == null ? 0xFFFFFFFF : palette[rnd.nextInt(palette.length)];
         }
         setLayerType(LAYER_TYPE_HARDWARE, null);
@@ -128,6 +132,20 @@ public final class SeasonShowerView extends View {
                     canvas.restore();
                     break;
                 }
+                case LEAVES: {
+                    // Leaves tumbling down in wide swings, each turning over (scaled on one axis) as it spins.
+                    float y = -30 * density + life * (0.55f + speed[i] * 0.45f) * (h + 60 * density);
+                    float px = x[i] * w + (float) Math.sin(phase[i] + life * 5f) * 60 * density;
+                    float s = (16 + size[i] * 12) * density;
+                    paint.setColor(withAlpha(color[i], (int) (alpha * 0.9f)));
+                    canvas.save();
+                    canvas.translate(px, y);
+                    canvas.rotate(spin[i] * life + (float) Math.sin(life * 6f + phase[i]) * 35f);
+                    canvas.scale(s * (0.3f + 0.7f * Math.abs((float) Math.cos(life * 7f + phase[i]))), s);
+                    canvas.drawPath(leaf, paint);
+                    canvas.restore();
+                    break;
+                }
                 case LANTERNS: {
                     // Warm lanterns rising slowly from the bottom, swaying, each with a soft halo.
                     float y = h + 30 * density - life * (0.6f + speed[i] * 0.4f) * (h * 0.9f);
@@ -142,6 +160,22 @@ public final class SeasonShowerView extends View {
             }
         }
         postInvalidateOnAnimation();
+    }
+
+    /** The right half of a maple leaf, top tip to stem, in units of its width (x from the midrib, y down). */
+    private static final float[] MAPLE = {
+            0f, -0.5f, 0.07f, -0.3f, 0.19f, -0.36f, 0.16f, -0.15f, 0.42f, -0.26f, 0.34f, -0.07f, 0.5f, 0.02f,
+            0.28f, 0.12f, 0.31f, 0.25f, 0.1f, 0.18f, 0.03f, 0.32f};
+
+    /** A five-lobed maple leaf {@code size} wide, centred on (cx, cy), with a short stem below. Also DecorationView's. */
+    static Path mapleLeaf(float cx, float cy, float size) {
+        Path p = new Path();
+        p.moveTo(cx, cy + MAPLE[1] * size);
+        for (int k = 2; k < MAPLE.length; k += 2) p.lineTo(cx + MAPLE[k] * size, cy + MAPLE[k + 1] * size);
+        for (int k = MAPLE.length - 2; k >= 2; k -= 2) p.lineTo(cx - MAPLE[k] * size, cy + MAPLE[k + 1] * size);
+        p.close();
+        p.addRect(cx - 0.025f * size, cy + 0.28f * size, cx + 0.025f * size, cy + 0.5f * size, Path.Direction.CW);
+        return p;
     }
 
     private static int withAlpha(int argb, int alpha) {

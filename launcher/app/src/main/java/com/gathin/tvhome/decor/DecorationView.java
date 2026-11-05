@@ -21,7 +21,8 @@ import com.gathin.tvhome.calendar.Season;
 import java.util.Random;
 
 /**
- * The holiday decorations on Home (see Season): spiders, a bat and jack-o'-lanterns at Halloween, lights, snow
+ * The holiday decorations on Home (see Season): spiders, a bat and jack-o'-lanterns at Halloween, a vine and drifting
+ * leaves in autumn, lights, snow
  * and icicles at Christmas, streamers and balloons at New Year, bunting for Fuesend, lanterns for Ramadan and Eid. Everything hangs from or sits on the edges of the three
  * Home cards and the dock, never over their text, and follows the cards when they scroll away.
  *
@@ -34,6 +35,8 @@ public final class DecorationView extends View {
     private static final int FPS = 20;
     private static final int[] BULBS = {0xFFEF5350, 0xFFFFD54F, 0xFF66BB6A, 0xFF4FC3F7, 0xFFE040FB};
     private static final int[] CARNIVAL = {0xFFE040FB, 0xFFFFD54F, 0xFF4FC3F7, 0xFF81C784, 0xFFFF7043};
+    /** Autumn leaves: rust, orange, gold, a deep red and a late green. */
+    static final int[] AUTUMN = {0xFFC0471E, 0xFFE8892E, 0xFFE9B23A, 0xFF9E2A22, 0xFF8A8F2E};
 
     private final Season season;
     private final View[] cards;
@@ -55,7 +58,7 @@ public final class DecorationView extends View {
     // Sprites, built once for the season.
     private Bitmap glowWarm, glowCool, spider, pumpkin, pumpkinSmall, pumpkinTiny, batPerched, icicle, gift, mask,
             lantern, crescent;
-    private Bitmap[] bulbs, flags, balloons;
+    private Bitmap[] bulbs, flags, balloons, leaves;
 
     public DecorationView(Context context, Season season, View[] cards, View[] pills, RecyclerView grid, int dockCount) {
         super(context);
@@ -89,6 +92,7 @@ public final class DecorationView extends View {
         findDock();
         switch (season) {
             case HALLOWEEN: halloween(c, t); break;
+            case AUTUMN: autumn(c, t); break;
             case CHRISTMAS: christmas(c, t); break;
             case NEW_YEAR: newYear(c, t); break;
             case CARNIVAL: bunting(c, t, flags); carnivalMask(c); break;
@@ -339,6 +343,60 @@ public final class DecorationView extends View {
         }
     }
 
+    /**
+     * A vine of leaves across the top of each card, rustling; now and then a leaf lets go under a card and drifts
+     * down a little way, turning, then fades; and a small heap of leaves on the dock's two top corners.
+     */
+    private void autumn(Canvas c, float t) {
+        for (int i = 0; i < 3; i++) {
+            if (!card(i)) continue;
+            float x0 = rect.left + 6 * d, x1 = rect.right - 6 * d, y = rect.top - 22 * d, sag = 5 * d;
+            lineColor(0xCC6B4A2A);
+            line.setStrokeWidth(1.4f * d);
+            path.reset();
+            path.moveTo(x0, y);
+            path.quadTo((x0 + x1) / 2, y + sag * 2, x1, y);
+            c.drawPath(path, line);
+            int n = Math.max(4, (int) ((x1 - x0) / (20 * d)));
+            for (int k = 1; k < n; k++) {
+                float f = k / (float) n, x = x0 + (x1 - x0) * f, fy = y + sag * 2 * 2 * f * (1 - f);
+                float rustle = (float) Math.sin(t * 1.6f + k * 0.9f + i) * 10f;
+                sprite(c, leaves[(k * 3 + i) % leaves.length], x, fy, 0f, (k % 2 == 0 ? 20f : -20f) + rustle, 1f);
+            }
+            for (int k = 0; k < 2; k++) fallingLeaf(c, t, i * 2 + k);
+        }
+        if (!dock.isEmpty()) {
+            setFade(1f);
+            leafHeap(c, dock.left + 24 * d, dock.top + 6 * d, t, 0);
+            leafHeap(c, dock.right - 24 * d, dock.top + 6 * d, t, 2);
+        }
+    }
+
+    /** Leaf {@code slot} on a 9 s loop: it parts from the card's bottom edge, falls about 70dp swaying, and fades. */
+    private void fallingLeaf(Canvas c, float t, int slot) {
+        float period = 9f, shifted = t + slot * 3.7f;
+        float life = (shifted % period) / period * 2.2f;
+        if (life >= 1f) return;
+        Random r = new Random(97 + slot * 31L + (long) (shifted / period) * 13);
+        float x = rect.left + rect.width() * (0.12f + r.nextFloat() * 0.76f)
+                + (float) Math.sin(life * 7f + slot) * 16 * d;
+        float y = rect.bottom + life * 70 * d;
+        int keep = paint.getAlpha();
+        paint.setAlpha((int) (keep * Math.max(0f, Math.min(1f, Math.min(life * 8f, (1f - life) * 2.5f)))));
+        float turn = (float) Math.cos(life * 9f + slot);
+        sprite(c, leaves[slot % leaves.length], x, y, 0.5f, life * 260f + slot * 40f, 0.25f + 0.75f * Math.abs(turn));
+        paint.setAlpha(keep);
+    }
+
+    /** A few leaves lying in a heap, the top one stirring now and then. */
+    private void leafHeap(Canvas c, float x, float y, float t, int seed) {
+        float[][] at = {{-12, 2, -60}, {10, 3, 50}, {-2, 0, 170}, {4, -4, -20}};
+        for (int k = 0; k < at.length; k++) {
+            float stir = k == at.length - 1 ? (float) Math.sin(t * 0.8f + seed) * 12f : 0f;
+            sprite(c, leaves[(seed + k) % leaves.length], x + at[k][0] * d, y + at[k][1] * d, 1f, at[k][2] + stir, 1f);
+        }
+    }
+
     private void carnivalMask(Canvas c) {
         if (card(0)) sprite(c, mask, rect.right - 36 * d, rect.top + 10 * d, 1f, -12f, 1f);
     }
@@ -376,6 +434,10 @@ public final class DecorationView extends View {
                 pumpkinSmall = pumpkinBitmap(32);
                 pumpkinTiny = pumpkinBitmap(22);
                 batPerched = perchedBatBitmap(26);
+                break;
+            case AUTUMN:
+                leaves = new Bitmap[AUTUMN.length];
+                for (int i = 0; i < AUTUMN.length; i++) leaves[i] = leafBitmap(AUTUMN[i], 16);
                 break;
             case CHRISTMAS:
                 bulbs = new Bitmap[BULBS.length];
@@ -582,6 +644,25 @@ public final class DecorationView extends View {
         c.drawPath(knot, p);
         p.setColor(0xCCFFFFFF);
         c.drawOval(w * 0.2f, h * 0.12f, w * 0.38f, h * 0.36f, p);
+        return b;
+    }
+
+    /** A maple leaf, stem down, shaded from the top left, with its veins drawn darker. */
+    private Bitmap leafBitmap(int color, float sizeDp) {
+        Bitmap b = blank(sizeDp, sizeDp);
+        Canvas c = new Canvas(b);
+        float w = b.getWidth(), h = b.getHeight(), cx = w / 2, cy = h / 2;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new LinearGradient(0, 0, w, h, lighten(color, 0.25f), darken(color, 0.25f), Shader.TileMode.CLAMP));
+        c.drawPath(SeasonShowerView.mapleLeaf(cx, cy, w), p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(Math.max(1f, 0.6f * d));
+        p.setColor(darken(color, 0.45f));
+        c.drawLine(cx, h * 0.98f, cx, h * 0.12f, p);
+        c.drawLine(cx, cy + h * 0.1f, w * 0.2f, h * 0.3f, p);
+        c.drawLine(cx, cy + h * 0.1f, w * 0.8f, h * 0.3f, p);
         return b;
     }
 

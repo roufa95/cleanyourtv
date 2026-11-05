@@ -88,4 +88,11 @@
         <item quantity="other">%1$d applications</item>
     </plurals>
     <string name="greeting_with_name">%1$s, %2$s</string>
+    <string name="season_halloween">Joyeux Halloween</string>
+    <string name="season_autumn">Bel automne</string>
+    <string name="season_christmas">Joyeux Noël</string>
+    <string name="season_new_year">Bonne année</string>
+    <string name="season_carnival">Joyeux carnaval</string>
+    <string name="season_ramadan">Ramadan Moubarak</string>
+    <string name="season_eid">Aïd Moubarak</string>
 </resources>

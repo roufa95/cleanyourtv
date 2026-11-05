@@ -2331,6 +2331,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String seasonGreeting(Season s) {
         switch (s) {
             case HALLOWEEN: return getString(R.string.season_halloween);
+            case AUTUMN: return getString(R.string.season_autumn);
             case CHRISTMAS: return getString(R.string.season_christmas);
             case NEW_YEAR: return getString(R.string.season_new_year);
             case CARNIVAL: return getString(R.string.season_carnival);

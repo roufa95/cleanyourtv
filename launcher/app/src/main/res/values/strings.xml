@@ -171,6 +171,7 @@
     <string name="weather_high_low">H:%1$s  L:%2$s</string>
     <string name="weather_now">Now</string>
     <string name="season_halloween">Happy Halloween</string>
+    <string name="season_autumn">Happy autumn</string>
     <string name="season_christmas">Merry Christmas</string>
     <string name="season_new_year">Happy New Year</string>
     <string name="season_carnival">Happy Fuesend</string>

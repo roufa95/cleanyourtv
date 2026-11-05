@@ -62,6 +62,8 @@ public final class PhotoFetch {
             switch (season) {
                 case HALLOWEEN: q = new String[]{"halloween night", "haunted house night", "jack o lantern dark", "spooky forest night",
                         "full moon bats", "abandoned mansion fog"}; break;
+                case AUTUMN: q = new String[]{"autumn forest fog", "autumn leaves dark", "autumn lake evening",
+                        "maple leaves night", "autumn road dusk", "misty autumn mountains"}; break;
                 case CHRISTMAS: q = new String[]{"christmas lights night", "snowy village night", "christmas tree dark",
                         "snowy cabin night", "christmas market night"}; break;
                 case NEW_YEAR: q = new String[]{"fireworks night city", "new year fireworks", "sparklers night"}; break;

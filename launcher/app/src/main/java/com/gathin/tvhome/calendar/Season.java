@@ -11,13 +11,14 @@ import java.util.Locale;
  */
 public enum Season {
     HALLOWEEN(0xFFFFA040, Effect.BATS),
+    AUTUMN(0xFFE8893A, Effect.LEAVES),
     CHRISTMAS(0xFFFFD54F, Effect.SNOW),
     NEW_YEAR(0xFFFFD54F, Effect.SNOW),
     CARNIVAL(0xFFE040FB, Effect.CONFETTI),
     RAMADAN(0xFFE9C46A, Effect.LANTERNS),
     EID(0xFF81C784, Effect.LANTERNS);
 
-    public enum Effect { SNOW, BATS, CONFETTI, LANTERNS }
+    public enum Effect { SNOW, BATS, CONFETTI, LANTERNS, LEAVES }
 
     public final int accent;
     public final Effect effect;
@@ -35,6 +36,8 @@ public enum Season {
         if (islamic != null) return islamic;
         MonthDay d = MonthDay.from(date);
         if (between(d, 10, 15, 11, 2)) return HALLOWEEN;   // the second half of October, through All Souls
+        // Autumn fills the gaps either side of Halloween: from the equinox, and November up to Advent.
+        if (between(d, 9, 22, 10, 14) || between(d, 11, 3, 11, 30)) return AUTUMN;
         if (between(d, 12, 1, 12, 30)) return CHRISTMAS;
         if (d.equals(MonthDay.of(12, 31)) || between(d, 1, 1, 1, 6)) return NEW_YEAR;
         LocalDate easter = easter(date.getYear());
