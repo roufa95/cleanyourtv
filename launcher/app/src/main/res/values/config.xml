@@ -361,6 +361,10 @@
          Live TV window does not keep the screen on (CVTE): there the system screensaver would start in the
          middle of a programme. Can also be set with "home_idle_clock_minutes": 10 in a theme's config.json. -->
     <integer name="home_idle_clock_minutes">0</integer>
+    <!-- The clock screensaver rotates every picture the theme has for the season: the downloaded photos, the drawn
+         set and the main wallpapers/ collection together, even while Home shows one picked wallpaper. false keeps
+         Home's own collection. Can also be set with "clock_all_wallpapers": true in a theme's config.json. -->
+    <bool name="clock_all_wallpapers">false</bool>
     <!-- Shape of the glow behind the focused app, in its colour: radial (a soft glow, the default) or horizon (the
          colour washes down from the top edge and fades to black, brightest along the top). The cinematic shelf
          keeps its own glow. Can also be set with "glow_style": "horizon" in a theme's config.json. -->

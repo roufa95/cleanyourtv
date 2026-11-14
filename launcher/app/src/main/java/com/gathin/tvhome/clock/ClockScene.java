@@ -102,7 +102,9 @@ public final class ClockScene {
         bins = root.findViewById(R.id.dreamBins);
         File dir = Config.dir(ctx);
         // The same collection Home rotates: the season's photos or drawn scenes, else the normal set.
-        wallpapers = dir == null || !cfg.wallpaperEnabled ? Collections.emptyList() : cfg.wallpapers;
+        // With clock_all_wallpapers, every picture of the season and the main collection instead.
+        wallpapers = !cfg.clockWallpapers.isEmpty() ? cfg.clockWallpapers
+                : dir == null || !cfg.wallpaperEnabled ? Collections.emptyList() : cfg.wallpapers;
         credit = root.findViewById(R.id.dreamCredit);
         shade = root.findViewById(R.id.dreamShade);
         if (!wallpapers.isEmpty()) {

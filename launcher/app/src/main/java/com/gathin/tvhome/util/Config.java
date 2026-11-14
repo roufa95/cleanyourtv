@@ -204,6 +204,11 @@ public final class Config {
     public final String season;
     /** Unsplash Access Key for the daily photo (a theme's "unsplash_key", see PhotoFetch); empty: drawn scenes only. */
     public final String unsplashKey;
+    /**
+     * The clock screensaver's pictures when config.xml clock_all_wallpapers is on: the season's photos, its drawn
+     * set and the theme's main wallpapers/ collection together, whatever Home shows. Empty when the switch is off.
+     */
+    public final List<File> clockWallpapers;
 
     private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, String liveTvPackage,
                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
@@ -220,7 +225,7 @@ public final class Config {
                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding,
                    String wasteCommune, String wasteLocality, String wasteStreet,
                    boolean weather, String weatherPlace, String latitude, String longitude, String holidaysCountry,
-                   String season, String unsplashKey, boolean dockBand) {
+                   String season, String unsplashKey, boolean dockBand, List<File> clockWallpapers) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -304,6 +309,7 @@ public final class Config {
         this.season = season;
         this.unsplashKey = unsplashKey;
         this.dockBand = dockBand;
+        this.clockWallpapers = Collections.unmodifiableList(clockWallpapers);
     }
 
     /** A known glow_style, or radial (the default) for anything else. */
@@ -387,6 +393,7 @@ public final class Config {
         boolean ambientGlow = res.getBoolean(R.bool.ambient_glow);
         boolean appGlow = res.getBoolean(R.bool.app_glow);
         int idleClockMinutes = res.getInteger(R.integer.home_idle_clock_minutes);
+        boolean clockAllWallpapers = res.getBoolean(R.bool.clock_all_wallpapers);
         boolean keyFilter = res.getBoolean(R.bool.key_filter);
         boolean dockGlass = res.getBoolean(R.bool.dock_glass);
         boolean dockEvenPadding = res.getBoolean(R.bool.dock_even_padding);
@@ -467,6 +474,7 @@ public final class Config {
             ambientGlow = bool(json, "ambient_glow", ambientGlow);
             appGlow = bool(json, "app_glow", appGlow);
             idleClockMinutes = integer(json, "home_idle_clock_minutes", idleClockMinutes, 0, 1440);
+            clockAllWallpapers = bool(json, "clock_all_wallpapers", clockAllWallpapers);
             keyFilter = bool(json, "key_filter", keyFilter);
             dockGlass = bool(json, "dock_glass", dockGlass);
             dockEvenPadding = bool(json, "dock_even_padding", dockEvenPadding);
@@ -512,6 +520,9 @@ public final class Config {
             wallpaper = chosen.isEmpty() ? null : chosen.get(0);
             wallpaperEnabled = !chosen.isEmpty();
         }
+        // Off by default: nothing is listed and the screensaver keeps Home's collection.
+        List<File> clockWallpapers = clockAllWallpapers && dir != null && wallpaperEnabled
+                ? allWallpapers(dir, Season.pick(season, java.time.LocalDate.now())) : Collections.emptyList();
         // A festive skin comes only from a theme; config.xml has no festival.
         Festival festival = json == null ? Festival.NONE : Festival.parse(string(json, "festival", ""),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
@@ -528,7 +539,7 @@ public final class Config {
                 wasteCommune, wasteLocality, wasteStreet,
                 weather && coordinate(latitude, 90) && coordinate(longitude, 180), weatherPlace, latitude, longitude,
                 holidaysCountry.matches("[A-Za-z]{2}") ? holidaysCountry.toUpperCase(java.util.Locale.ROOT) : "",
-                season, unsplashKey.matches("[A-Za-z0-9_-]{20,100}") ? unsplashKey : "", dockBand);
+                season, unsplashKey.matches("[A-Za-z0-9_-]{20,100}") ? unsplashKey : "", dockBand, clockWallpapers);
     }
 
     /**
@@ -668,6 +679,27 @@ public final class Config {
         List<File> both = new ArrayList<>(photos);
         both.addAll(drawn);
         return both;
+    }
+
+    /**
+     * Every picture the theme has for this season: its downloaded photos, its drawn set (Ramadan's for Eid) and the
+     * main collection directly in wallpapers/, once each by file name, in that order.
+     */
+    static List<File> allWallpapers(File dir, Season season) {
+        File walls = new File(dir, "wallpapers");
+        List<File> all = new ArrayList<>(WallpaperRotation.images(new File(new File(dir, "photos"), PhotoFetch.folder(season))));
+        if (season != null) {
+            List<File> drawn = WallpaperRotation.images(new File(walls, PhotoFetch.folder(season)));
+            if (drawn.isEmpty() && season == Season.EID) {
+                drawn = WallpaperRotation.images(new File(walls, PhotoFetch.folder(Season.RAMADAN)));
+            }
+            all.addAll(drawn);
+        }
+        all.addAll(WallpaperRotation.images(walls));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<File> unique = new ArrayList<>();
+        for (File f : all) if (seen.add(f.getName())) unique.add(f);
+        return unique;
     }
 
     /** The weather card's settings, together: Home only builds the card when this exists. */
