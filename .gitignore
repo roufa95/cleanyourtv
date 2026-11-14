@@ -24,3 +24,6 @@ launcher/replay_pid*.log
 shots/
 .vscode/
 .idea/
+
+# Understand-Anything knowledge graph data
+.ua/
