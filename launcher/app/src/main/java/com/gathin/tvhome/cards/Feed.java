@@ -73,8 +73,8 @@ public final class Feed {
         Context app = ctx.getApplicationContext();
         SharedPreferences p = prefs(app);
         long now = System.currentTimeMillis();
-        if (url.equals(p.getString("url", "")) && now - p.getLong("fetched", 0) < everyMs) return;
-        if (url.equals(p.getString("tried_url", "")) && now - p.getLong("tried", 0) < RETRY_MS) return;
+        if (url.equals(p.getString("url", "")) && recent(now, p.getLong("fetched", 0), everyMs)) return;
+        if (url.equals(p.getString("tried_url", "")) && recent(now, p.getLong("tried", 0), RETRY_MS)) return;
         if (running) return;   // main thread only, like every caller
         running = true;
         p.edit().putLong("tried", now).putString("tried_url", url).apply();
@@ -100,6 +100,14 @@ public final class Feed {
                 if (result != null) done.onBody(result);
             });
         });
+    }
+
+    /**
+     * Whether {@code then} lies less than {@code windowMs} before {@code now}. A time in the future (saved while the
+     * TV's clock ran ahead) is not recent: otherwise the feed would wait until the real time caught up with it.
+     */
+    static boolean recent(long now, long then, long windowMs) {
+        return then <= now && now - then < windowMs;
     }
 
     private static String download(String url) throws IOException {
