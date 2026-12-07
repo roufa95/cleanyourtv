@@ -32,6 +32,8 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * The clock screensaver's scene (layout dream_clock): the thin clock and date on black over a slow ambient
@@ -51,6 +53,12 @@ public final class ClockScene {
     /** Deep, low-brightness glow colours; the glow is drawn at partial alpha on black. */
     private static final int[] PALETTE = {0xFF2B5CFF, 0xFF00A39A, 0xFF8A3FFC, 0xFFE0661B, 0xFFD6336C};
 
+    /**
+     * Decodes the pictures off the main thread, where a 1080p decode took long enough on a slow TV to hitch the clock's
+     * glide. One thread for the dream and the idle clock, which never run at the same time.
+     */
+    private static final ExecutorService DECODER = Executors.newSingleThreadExecutor();
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private final View content;
@@ -67,6 +75,9 @@ public final class ClockScene {
     private final List<File> wallpapers;
     private int ticks;
     private File shown;
+    /** The picture on screen, recycled once the next one replaces it. */
+    private Bitmap current;
+    private boolean stopped;
     private int colorIndex;
     private int glowColor;
 
@@ -118,20 +129,35 @@ public final class ClockScene {
 
     /** Another picture from the collection, decoded at screen size in 16-bit colour (about 4 MB at 1080p). */
     private void showWallpaper() {
-        File next = wallpapers.get(random.nextInt(wallpapers.size()));
-        if (wallpapers.size() > 1 && next.equals(shown)) {
-            next = wallpapers.get((wallpapers.indexOf(next) + 1) % wallpapers.size());
+        File pick = wallpapers.get(random.nextInt(wallpapers.size()));
+        if (wallpapers.size() > 1 && pick.equals(shown)) {
+            pick = wallpapers.get((wallpapers.indexOf(pick) + 1) % wallpapers.size());
         }
+        final File next = pick;
+        final int screen = ctx.getResources().getDisplayMetrics().widthPixels;
+        DECODER.execute(() -> {
+            Bitmap b = decode(next, screen);
+            if (b != null) handler.post(() -> show(next, b));
+        });
+    }
+
+    private static Bitmap decode(File file, int screen) {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(next.getPath(), o);
-        int screen = ctx.getResources().getDisplayMetrics().widthPixels;
+        BitmapFactory.decodeFile(file.getPath(), o);
         o.inSampleSize = 1;
         while (o.outWidth / (o.inSampleSize * 2) >= screen) o.inSampleSize *= 2;
         o.inJustDecodeBounds = false;
         o.inPreferredConfig = Bitmap.Config.RGB_565;
-        Bitmap b = BitmapFactory.decodeFile(next.getPath(), o);
-        if (b == null) return;
+        return BitmapFactory.decodeFile(file.getPath(), o);
+    }
+
+    /** On the main thread: fades the decoded picture in, unless the scene stopped while it was decoding. */
+    private void show(File next, Bitmap b) {
+        if (stopped) {
+            b.recycle();
+            return;
+        }
         shown = next;
         String line = PhotoFetch.credit(next);
         credit.setText(line == null ? "" : line);
@@ -140,7 +166,11 @@ public final class ClockScene {
         if (line != null) shade.setBackground(WallpaperPlayer.photoShade());
         else shade.setBackgroundColor(0x66000000);
         wallpaper.animate().alpha(0f).setDuration(600).withEndAction(() -> {
+            Bitmap old = current;
             wallpaper.setImageBitmap(b);
+            current = b;
+            // Recycled a moment later, as Home does, once the frame that drew it is done.
+            if (old != null && old != b) handler.postDelayed(old::recycle, 500);
             wallpaper.animate().alpha(1f).setDuration(1400).start();
         }).start();
     }
@@ -192,6 +222,7 @@ public final class ClockScene {
     }
 
     public void start() {
+        stopped = false;
         content.setAlpha(0f);
         content.post(() -> {
             placeClock();
@@ -202,6 +233,7 @@ public final class ClockScene {
     }
 
     public void stop() {
+        stopped = true;
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         content.animate().cancel();
     }
