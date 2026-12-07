@@ -256,6 +256,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private TextView wallpaperCredit;
     /** A new daily photo arrived while Home was open: rebuild the collection the next time Home shows. */
     private static boolean photosChanged;
+    /** Home's wallpapers can include the downloaded photos (Config.homeShowsPhotos); else only the screensaver uses them. */
+    private boolean homeShowsPhotos;
     private DiyaDrawable diya;
     private BellDrawable bell;
     private MarigoldDrawable marigold;
@@ -429,6 +431,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         getWindow().setBackgroundDrawable(null);
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         unsplashKey = cfg.wallpaperEnabled ? cfg.unsplashKey : "";
+        homeShowsPhotos = cfg.homeShowsPhotos;
         wallpaperCredit = findViewById(R.id.wallpaperCredit);
         wallpaperPlayer.setOnShown(this::updateWallpaperCredit);
         updateWallpaperCredit();
@@ -902,7 +905,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         updateCards();
         wastePanel.refreshIfDue(this::updateWaste);
         if (!unsplashKey.isEmpty()) {
-            PhotoFetch.refreshIfDue(this, unsplashKey, Season.pick(seasonSetting, LocalDate.now()), () -> photosChanged = true);
+            // A fixed or picked wallpaper never shows the photos: the screensaver reads them fresh when it starts,
+            // so a download then needs no rebuild of Home.
+            PhotoFetch.refreshIfDue(this, unsplashKey, Season.pick(seasonSetting, LocalDate.now()), () -> {
+                if (homeShowsPhotos) photosChanged = true;
+            });
         }
         // The network and Inputs pills keep their state while Home is in the background, and callbacks update them
         // when the network or the inputs change, so this refresh only catches anything missed. Its binder calls

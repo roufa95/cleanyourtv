@@ -209,6 +209,11 @@ public final class Config {
      * set and the theme's main wallpapers/ collection together, whatever Home shows. Empty when the switch is off.
      */
     public final List<File> clockWallpapers;
+    /**
+     * Whether Home's own wallpapers can include the season's downloaded photos: a rotating theme with no on-TV pick.
+     * When false, a new download changes only the screensaver, so Home need not rebuild for it.
+     */
+    public final boolean homeShowsPhotos;
 
     private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, String liveTvPackage,
                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
@@ -225,7 +230,8 @@ public final class Config {
                    boolean handleViewInputs, boolean tileMenu, boolean dockEvenPadding,
                    String wasteCommune, String wasteLocality, String wasteStreet,
                    boolean weather, String weatherPlace, String latitude, String longitude, String holidaysCountry,
-                   String season, String unsplashKey, boolean dockBand, List<File> clockWallpapers) {
+                   String season, String unsplashKey, boolean dockBand, List<File> clockWallpapers,
+                   boolean homeShowsPhotos) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -310,6 +316,7 @@ public final class Config {
         this.unsplashKey = unsplashKey;
         this.dockBand = dockBand;
         this.clockWallpapers = Collections.unmodifiableList(clockWallpapers);
+        this.homeShowsPhotos = homeShowsPhotos;
     }
 
     /** A known glow_style, or radial (the default) for anything else. */
@@ -514,6 +521,7 @@ public final class Config {
         String wallpaperChoice = choices.getString(WALLPAPER_CHOICE_KEY, null);
         List<File> chosen = WallpaperRotation.chosen(dir == null ? Collections.emptyList()
                 : WallpaperRotation.images(new File(dir, "wallpapers")), wallpaper, wallpaperChoice);
+        boolean homeShowsPhotos = homeShowsPhotos(rotationMinutes, wallpaperEnabled && dir != null, chosen != null);
         if (chosen != null) {
             wallpapers.clear();
             wallpapers.addAll(chosen);
@@ -539,7 +547,8 @@ public final class Config {
                 wasteCommune, wasteLocality, wasteStreet,
                 weather && coordinate(latitude, 90) && coordinate(longitude, 180), weatherPlace, latitude, longitude,
                 holidaysCountry.matches("[A-Za-z]{2}") ? holidaysCountry.toUpperCase(java.util.Locale.ROOT) : "",
-                season, unsplashKey.matches("[A-Za-z0-9_-]{20,100}") ? unsplashKey : "", dockBand, clockWallpapers);
+                season, unsplashKey.matches("[A-Za-z0-9_-]{20,100}") ? unsplashKey : "", dockBand, clockWallpapers,
+                homeShowsPhotos);
     }
 
     /**
@@ -657,6 +666,11 @@ public final class Config {
     private static boolean coordinate(String s, double limit) {
         if (!s.matches("-?\\d{1,3}(\\.\\d{1,6})?")) return false;
         return Math.abs(Double.parseDouble(s)) <= limit;
+    }
+
+    /** Home rotates the season's pictures, photos included, only with a rotation, a wallpaper and no on-TV pick. */
+    static boolean homeShowsPhotos(int rotationMinutes, boolean wallpaperEnabled, boolean picked) {
+        return rotationMinutes > 0 && wallpaperEnabled && !picked;
     }
 
     /**
